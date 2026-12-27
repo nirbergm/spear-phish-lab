@@ -16,3 +16,9 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
 
 # Base URL of our lab server — this goes into the tracking links inside the emails
 BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000")
+
+# Mailpit — the local SMTP server we send to, and its web inbox.
+# int(...) is needed because environment variables are always strings.
+SMTP_HOST = os.getenv("SMTP_HOST", "localhost")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "1025"))
+MAILPIT_UI = os.getenv("MAILPIT_UI", "http://localhost:8025")
