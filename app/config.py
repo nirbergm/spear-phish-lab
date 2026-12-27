@@ -22,3 +22,6 @@ BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000")
 SMTP_HOST = os.getenv("SMTP_HOST", "localhost")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "1025"))
 MAILPIT_UI = os.getenv("MAILPIT_UI", "http://localhost:8025")
+
+# Path to the local SQLite database file (relative to the project root)
+DB_PATH = os.getenv("DB_PATH", "data/campaign.db")

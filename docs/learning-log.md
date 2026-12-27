@@ -126,6 +126,23 @@
 
 ---
 
+## שלב ג' — שרת מעקב ו-SQLite (2026-12-27)
+
+נבנו `app/db.py` (SQLite) + `app/server.py` (FastAPI), והורחב `mailer.py`.
+
+### רכיבים
+- **SQLite** (`db.py`): טבלאות `targets` (מי) ו-`events` (פתיחה/לחיצה). שאילתות עם `?` נגד SQL Injection; `_execute`/`_query` סוגרים חיבור ומבצעים commit.
+- **FastAPI** (`server.py`): שני routes — `/p/{token}.gif` (pixel שקוף → "open") ו-`/t/{token}` (עמוד נחיתה → "click"). שומרים IP ו-user-agent מתוך ה-`Request`. רץ ב-uvicorn על פורט 8000.
+- **Tracking Pixel במייל**: `mailer.py` משתיל `<img src=".../p/{token}.gif">` ב-HTML, ורושם את היעד ב-`add_target`.
+
+### הצלחה מקצה-לקצה 🎉
+יצירה → שליחה → פתיחה ב-Mailpit (pixel ירה → "open") → לחיצה (→ "click"), הכול נרשם ב-DB ומקושר ל-Dana Levy.
+
+### לקח — היגיינת נתונים
+השארנו את עמוד הנחיתה פתוח בדפדפן, ו-`uvicorn --reload` + טעינות חוזרות יצרו 11 "clicks" מזויפים. **לקח:** אל תשאיר כתובות מעקב פתוחות; בהמשך כדאי לשקול ספירת אירועים ייחודיים / סינון לפי user-agent.
+
+---
+
 ## שאלות פתוחות / להמשך
 - לבדוק זמני תגובה של מודל 1B מול 3B על המחשב (חומר לתיעוד).
 - להחליט על מבנה טבלאות SQLite בשלב ג'.

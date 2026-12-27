@@ -13,24 +13,33 @@ from app import config
 DEFAULT_SENDER = "it-security@corp-update.local"
 
 
-def _to_html(text: str) -> str:
-    """Wraps the plain text as minimal HTML and turns newlines into <br> tags.
+def _to_html(text: str, pixel_url: str = None) -> str:
+    """Wraps the plain text as minimal HTML (newlines -> <br>).
 
-    We send an HTML part now so we are ready for the tracking pixel (an <img> tag)
-    that we will add to the email in stage ג'.
+    If a pixel_url is given, appends an invisible 1x1 tracking image. When the
+    recipient's mail client renders the HTML it loads that image from our server,
+    which logs an 'open' event.
     """
-    return "<html><body>" + text.replace("\n", "<br>\n") + "</body></html>"
+    html = "<html><body>" + text.replace("\n", "<br>\n")
+    if pixel_url:
+        html += f'\n<img src="{pixel_url}" width="1" height="1" alt="">'
+    html += "</body></html>"
+    return html
 
 
-def send_email(to_addr: str, subject: str, body: str, sender: str = DEFAULT_SENDER) -> EmailMessage:
-    """Builds a multipart email (plain + HTML) and sends it through Mailpit."""
+def send_email(to_addr: str, subject: str, body: str,
+               token: str = None, sender: str = DEFAULT_SENDER) -> EmailMessage:
+    """Builds a multipart email (plain + HTML with tracking pixel) and sends it via Mailpit."""
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = sender
     msg["To"] = to_addr
 
-    msg.set_content(body)                                # the text/plain part
-    msg.add_alternative(_to_html(body), subtype="html")  # the text/html part
+    # Build the tracking-pixel URL from the token (same token as the click link).
+    pixel_url = f"{config.BASE_URL}/p/{token}.gif" if token else None
+
+    msg.set_content(body)                                           # the text/plain part
+    msg.add_alternative(_to_html(body, pixel_url), subtype="html")  # the text/html part (with pixel)
 
     # Connect to Mailpit. No login and no TLS — it is a local lab server.
     with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT) as smtp:
@@ -39,19 +48,26 @@ def send_email(to_addr: str, subject: str, body: str, sender: str = DEFAULT_SEND
     return msg
 
 
-# ---------- Manual test run: python -m app.mailer ----------
+# ---------- Manual test run (full campaign): python -m app.mailer ----------
 if __name__ == "__main__":
+    from app import db
     from app.ai_engine import SAMPLE_PROFILES, generate_email
 
+    db.init_db()
     profile = SAMPLE_PROFILES[0]
     to_addr = "dana.levy@example.com"  # dummy lab recipient
 
     print(f"Generating an email for {profile.full_name} ...")
     email = generate_email(profile)
 
-    print(f"Sending to {to_addr} via Mailpit ({config.SMTP_HOST}:{config.SMTP_PORT}) ...")
-    send_email(to_addr, email["subject"], email["body"])
+    # Record who this email was sent to (links the token to a person).
+    db.add_target(email["token"], profile.full_name, profile.role,
+                  profile.company, to_addr, email["subject"])
+
+    print(f"Sending to {to_addr} via Mailpit ...")
+    send_email(to_addr, email["subject"], email["body"], token=email["token"])
 
     print("Sent!")
+    print(f"Token:   {email['token']}")
     print(f"Subject: {email['subject']}")
     print(f"Open the inbox to see it: {config.MAILPIT_UI}")
