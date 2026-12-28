@@ -1,9 +1,10 @@
 # Spear-Phish Lab
 
-A fully local, isolated simulation platform for studying AI-generated spear-phishing
-and email tracking. Built as a network-security course project to demonstrate — in a
-controlled environment — how a modern phishing campaign is generated, delivered, and
-measured, and why these techniques are effective.
+I built this as a network-security course project: a fully local, isolated platform
+that simulates an AI-generated spear-phishing campaign from end to end. The goal is to
+understand — in a controlled environment — how a modern phishing email is generated,
+delivered, and measured, and why these techniques work, so they can be recognized and
+defended against.
 
 > ⚠️ **Authorized educational use only.**
 > This is a self-contained lab. It runs entirely on `localhost`, uses a local mail

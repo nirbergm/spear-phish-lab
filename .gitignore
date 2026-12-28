@@ -4,3 +4,10 @@ __pycache__/
 data/*.db
 .env
 .claude/
+
+# Personal development journal and generated Word export (kept local only)
+docs/learning-log.md
+docs/project-report.docx
+
+# Microsoft Word temporary lock files
+~$*
