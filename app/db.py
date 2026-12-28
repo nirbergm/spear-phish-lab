@@ -106,6 +106,58 @@ def get_events() -> list:
     return _query("SELECT * FROM events ORDER BY id DESC")
 
 
+def get_summary() -> dict:
+    """Returns campaign totals: how many targets and how many unique opens/clicks.
+
+    COUNT(DISTINCT token) counts each person at most once, so repeated pixel
+    loads or page refreshes can never inflate the numbers (the stage C lesson).
+    Open/click rates are computed in Python so we never divide by zero.
+    """
+    row = _query(
+        """
+        SELECT
+            (SELECT COUNT(*) FROM targets) AS total_targets,
+            (SELECT COUNT(DISTINCT token) FROM events WHERE event_type = 'open')  AS opened,
+            (SELECT COUNT(DISTINCT token) FROM events WHERE event_type = 'click') AS clicked
+        """
+    )[0]
+
+    total = row["total_targets"]
+    opened = row["opened"]
+    clicked = row["clicked"]
+    return {
+        "total_targets": total,
+        "opened": opened,
+        "clicked": clicked,
+        "open_rate": round(100 * opened / total) if total else 0,
+        "click_rate": round(100 * clicked / total) if total else 0,
+    }
+
+
+def get_targets_with_stats() -> list:
+    """Returns every target joined with whether it was opened/clicked and when.
+
+    LEFT JOIN keeps targets that have no events yet (opened/clicked = 0).
+    MAX(CASE ...) yields 1 if at least one matching event exists, else 0 -- a
+    yes/no flag that ignores duplicate events. MIN(... created_at) is the first
+    time that kind of event happened.
+    """
+    return _query(
+        """
+        SELECT
+            t.token, t.full_name, t.role, t.company, t.email, t.subject, t.created_at,
+            MAX(CASE WHEN e.event_type = 'open'  THEN 1 ELSE 0 END) AS opened,
+            MAX(CASE WHEN e.event_type = 'click' THEN 1 ELSE 0 END) AS clicked,
+            MIN(CASE WHEN e.event_type = 'open'  THEN e.created_at END) AS first_open,
+            MIN(CASE WHEN e.event_type = 'click' THEN e.created_at END) AS first_click
+        FROM targets t
+        LEFT JOIN events e ON e.token = t.token
+        GROUP BY t.token
+        ORDER BY t.created_at DESC
+        """
+    )
+
+
 # ---------- Manual test: python -m app.db ----------
 if __name__ == "__main__":
     init_db()

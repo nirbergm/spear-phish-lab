@@ -7,15 +7,57 @@ Endpoints the phishing email points to:
 """
 import base64
 
-from fastapi import FastAPI, Request
-from fastapi.responses import Response, HTMLResponse
+from fastapi import FastAPI, Request, Form
+from fastapi.responses import Response, HTMLResponse, RedirectResponse
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from app import db
+from app import db, mailer
+from app.ai_engine import SAMPLE_PROFILES, generate_email
 
 app = FastAPI(title="Spear-Phish Lab")
 
 # Create the database tables as soon as the app starts.
 db.init_db()
+
+# Jinja2 loads and renders the HTML files in the templates/ folder.
+# autoescape makes Jinja2 escape HTML inside injected values (XSS protection).
+jinja_env = Environment(
+    loader=FileSystemLoader("templates"),
+    autoescape=select_autoescape(["html"]),
+)
+
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard() -> str:
+    """The campaign dashboard: summary stats + a table of every target.
+
+    Load the template, render it with the query results (Jinja2 fills the
+    {{ }} and {% %} placeholders), and return the finished HTML page.
+    """
+    template = jinja_env.get_template("dashboard.html")
+    return template.render(
+        summary=db.get_summary(),
+        targets=db.get_targets_with_stats(),
+        profiles=SAMPLE_PROFILES,
+    )
+
+
+@app.post("/run")
+def run_campaign(profile_index: int = Form(...), to_addr: str = Form(...)):
+    """Generate a phishing email for the chosen profile, record it, and send it.
+
+    POST (not GET) because this changes state -- it sends an email. We then
+    redirect to '/' (the Post/Redirect/Get pattern) so refreshing the page does
+    not resend the email.
+    """
+    profile = SAMPLE_PROFILES[profile_index]
+    email = generate_email(profile)
+    db.add_target(
+        email["token"], profile.full_name, profile.role,
+        profile.company, to_addr, email["subject"],
+    )
+    mailer.send_email(to_addr, email["subject"], email["body"], token=email["token"])
+    return RedirectResponse(url="/", status_code=303)
 
 # A 1x1 transparent GIF (43 bytes) — the classic invisible tracking pixel.
 _PIXEL_GIF = base64.b64decode(
