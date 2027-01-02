@@ -12,14 +12,14 @@
   <div class="container py-4">
 
     <h1 class="h3 mb-1">Spear-Phish Lab &mdash; Campaign Dashboard</h1>
-    <p class="text-muted mb-4">Isolated lab environment &mdash; this page auto-refreshes every 5 seconds.</p>
+    <p class="text-muted mb-4">Isolated lab environment &mdash; the table below updates live.</p>
 
     <!-- Summary cards: Jinja fills each value below from Python. -->
     <div class="row g-3 mb-4">
       <div class="col-4">
         <div class="card text-center shadow-sm">
           <div class="card-body">
-            <div class="display-6">{{ summary.total_targets }}</div>
+            <div class="display-6" id="stat-targets">{{ summary.total_targets }}</div>
             <div class="text-muted">Targets</div>
           </div>
         </div>
@@ -27,16 +27,16 @@
       <div class="col-4">
         <div class="card text-center shadow-sm">
           <div class="card-body">
-            <div class="display-6 text-warning">{{ summary.opened }}</div>
-            <div class="text-muted">Opened ({{ summary.open_rate }}%)</div>
+            <div class="display-6 text-warning" id="stat-opened">{{ summary.opened }}</div>
+            <div class="text-muted">Opened (<span id="stat-open-rate">{{ summary.open_rate }}</span>%)</div>
           </div>
         </div>
       </div>
       <div class="col-4">
         <div class="card text-center shadow-sm">
           <div class="card-body">
-            <div class="display-6 text-danger">{{ summary.clicked }}</div>
-            <div class="text-muted">Clicked ({{ summary.click_rate }}%)</div>
+            <div class="display-6 text-danger" id="stat-clicked">{{ summary.clicked }}</div>
+            <div class="text-muted">Clicked (<span id="stat-click-rate">{{ summary.click_rate }}</span>%)</div>
           </div>
         </div>
       </div>
@@ -79,7 +79,7 @@
               <th>Clicked</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody id="targets-body">
             {% for t in targets %}
             <tr>
               <td>{{ t.full_name }}</td>
@@ -116,42 +116,121 @@
   </div>
 
   <script>
-    // Live updates for the events table, without resetting the campaign form.
-    // A plain <meta refresh> reloaded the whole page every 5s, which snapped the
-    // target dropdown back to the first option. Instead we reload with JS, but
-    // only while the user is NOT interacting with the form, and we remember the
-    // last choice so it survives a reload.
     (function () {
       const form = document.querySelector("form");
       const select = form.querySelector('select[name="profile_index"]');
       const email = form.querySelector('input[name="to_addr"]');
+      const button = form.querySelector('button[type="submit"]');
+      const tbody = document.getElementById("targets-body");
 
-      // The recipient address that belongs to the currently selected profile.
+      // ----- Campaign form: keep the recipient address in step with the profile -----
       const emailForSelected = () => select.options[select.selectedIndex].dataset.email;
 
-      // Restore the previous choice after an auto-refresh.
       const savedProfile = localStorage.getItem("profile_index");
       if (savedProfile !== null && select.querySelector('option[value="' + savedProfile + '"]')) {
         select.value = savedProfile;
       }
-      // Restore a manually typed address, otherwise use the selected profile's address.
       const savedEmail = localStorage.getItem("to_addr");
       email.value = savedEmail ? savedEmail : emailForSelected();
 
-      // Changing the profile fills in that profile's recipient address.
       select.addEventListener("change", () => {
         email.value = emailForSelected();
         localStorage.setItem("profile_index", select.value);
         localStorage.setItem("to_addr", email.value);
       });
-      // Remember a manually typed address too.
       email.addEventListener("input", () => localStorage.setItem("to_addr", email.value));
 
-      // Reload every 5s to pull new open/click events, but skip the reload while
-      // any form field has focus so the user is never interrupted mid-selection.
-      setInterval(() => {
-        if (!form.contains(document.activeElement)) location.reload();
-      }, 5000);
+      // ----- Live table updates, without reloading the page -----
+      // Build a <td> with plain text. Using textContent (never innerHTML) means a
+      // value coming from the model or the form is inserted as text, never as
+      // markup, so it cannot inject HTML or scripts (client-side XSS protection).
+      function textCell(value) {
+        const td = document.createElement("td");
+        td.textContent = value == null ? "" : value;
+        return td;
+      }
+
+      // A status cell: a coloured badge, plus the first time that event happened.
+      function statusCell(active, label, badgeClass, isoTime) {
+        const td = document.createElement("td");
+        const badge = document.createElement("span");
+        if (active) {
+          badge.className = "badge " + badgeClass;
+          badge.textContent = label;
+          td.appendChild(badge);
+          if (isoTime) {
+            const time = document.createElement("div");
+            time.className = "small text-muted";
+            time.textContent = isoTime.substring(11, 19) + " UTC";
+            td.appendChild(time);
+          }
+        } else {
+          badge.className = "badge bg-secondary";
+          badge.textContent = "\u2014"; // em dash
+          td.appendChild(badge);
+        }
+        return td;
+      }
+
+      function renderTargets(targets) {
+        tbody.replaceChildren();
+        if (!targets.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 6;
+          td.className = "text-center text-muted py-4";
+          td.textContent = "No campaigns yet.";
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        for (const t of targets) {
+          const tr = document.createElement("tr");
+          tr.appendChild(textCell(t.full_name));
+          tr.appendChild(textCell(t.role));
+          tr.appendChild(textCell(t.company));
+          tr.appendChild(textCell(t.subject));
+          tr.appendChild(statusCell(t.opened, "Opened", "bg-warning text-dark", t.first_open));
+          tr.appendChild(statusCell(t.clicked, "Clicked", "bg-danger", t.first_click));
+          tbody.appendChild(tr);
+        }
+      }
+
+      function renderSummary(s) {
+        document.getElementById("stat-targets").textContent = s.total_targets;
+        document.getElementById("stat-opened").textContent = s.opened;
+        document.getElementById("stat-open-rate").textContent = s.open_rate;
+        document.getElementById("stat-clicked").textContent = s.clicked;
+        document.getElementById("stat-click-rate").textContent = s.click_rate;
+      }
+
+      async function refresh() {
+        try {
+          const res = await fetch("/api/state");
+          const state = await res.json();
+          renderSummary(state.summary);
+          renderTargets(state.targets);
+        } catch (e) {
+          // A failed poll is not fatal; the next tick tries again.
+        }
+      }
+
+      setInterval(refresh, 3000); // pull new open/click events a few seconds apart
+
+      // ----- Run the campaign in the background so the page never reloads -----
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const original = button.textContent;
+        button.disabled = true;
+        button.textContent = "Generating…";
+        try {
+          await fetch("/run", { method: "POST", body: new FormData(form) });
+          await refresh(); // show the new target as soon as it is ready
+        } finally {
+          button.disabled = false;
+          button.textContent = original;
+        }
+      });
     })();
   </script>
 </body>

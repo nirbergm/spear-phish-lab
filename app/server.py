@@ -59,6 +59,16 @@ def run_campaign(profile_index: int = Form(...), to_addr: str = Form(...)):
     mailer.send_email(to_addr, email["subject"], email["body"], token=email["token"])
     return RedirectResponse(url="/", status_code=303)
 
+
+@app.get("/api/state")
+def api_state() -> dict:
+    """Returns the current campaign state as JSON.
+
+    The dashboard polls this endpoint to refresh the summary and the targets
+    table on its own, so the page never has to reload the whole document.
+    """
+    return {"summary": db.get_summary(), "targets": db.get_targets_with_stats()}
+
 # A 1x1 transparent GIF (43 bytes) — the classic invisible tracking pixel.
 _PIXEL_GIF = base64.b64decode(
     "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
