@@ -26,10 +26,16 @@ class TargetProfile:
     pretext: str     # the context/pretext (security update, budget approval, IT request...)
 
 
-# Ready-made sample profiles for the demo
+# Ready-made sample profiles for the demo — a spread of departments,
+# seniority levels and pretexts so a live demo shows varied emails.
 SAMPLE_PROFILES = [
     TargetProfile("Dana Levy", "CFO", "TechNova Ltd.", "Quarterly budget approval"),
     TargetProfile("Yossi Cohen", "Software Developer", "CyberWise", "Urgent security update"),
+    TargetProfile("Michal Avraham", "HR Manager", "TechNova Ltd.", "Updated employee benefits policy"),
+    TargetProfile("Avi Mizrahi", "IT Support Specialist", "CyberWise", "Mandatory password reset"),
+    TargetProfile("Noa Friedman", "Sales Director", "GlobalTrade", "Pending contract signature"),
+    TargetProfile("Eitan Shapira", "CEO", "TechNova Ltd.", "Confidential acquisition document"),
+    TargetProfile("Tamar Golan", "Marketing Coordinator", "BrightMedia", "Shared campaign assets"),
 ]
 
 # The placeholder for the link — the model must use only this, never a real URL
