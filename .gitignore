@@ -11,3 +11,9 @@ docs/project-report.docx
 
 # Microsoft Word temporary lock files
 ~$*
+
+# Local-only test suite (used during development, not part of the submission)
+/tests/
+/conftest.py
+/pytest.ini
+.pytest_cache/
