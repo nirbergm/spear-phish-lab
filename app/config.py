@@ -8,10 +8,9 @@ from dotenv import load_dotenv
 # Load the variables from the .env file into the process environment
 load_dotenv()
 
-# Local Ollama server address (the "brain" that generates the text)
+# Local Ollama server address
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
-# Name of the model we use
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
 
 # Base URL of our lab server — this goes into the tracking links inside the emails

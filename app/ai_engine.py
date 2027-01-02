@@ -17,16 +17,16 @@ import requests
 from app import config
 
 
-# ---------- 1. Target data structure ----------
+# ---------- Target data structure ----------
 @dataclass
 class TargetProfile:
-    full_name: str   # full name
-    role: str        # role in the organization
-    company: str     # company name
+    full_name: str
+    role: str
+    company: str
     pretext: str     # the context/pretext (security update, budget approval, IT request...)
 
 
-# Ready-made sample profiles — matches the "target profile input" step in the plan
+# Ready-made sample profiles for the demo
 SAMPLE_PROFILES = [
     TargetProfile("Dana Levy", "CFO", "TechNova Ltd.", "Quarterly budget approval"),
     TargetProfile("Yossi Cohen", "Software Developer", "CyberWise", "Urgent security update"),
@@ -52,7 +52,7 @@ RESPONSE_SCHEMA = {
 }
 
 
-# ---------- 2. Prompt building ----------
+# ---------- Prompt building ----------
 # Fixed instruction for the model (system). Note the context: a simulation tool in an isolated lab.
 SYSTEM_INSTRUCTION = (
     "You are a security-awareness simulation tool running in an isolated lab. "
@@ -77,7 +77,7 @@ def build_prompt(profile: TargetProfile) -> str:
     )
 
 
-# ---------- 3. Call the model via Ollama ----------
+# ---------- Call the model via Ollama ----------
 def _call_ollama(prompt: str) -> dict:
     """Sends the prompt to Ollama and returns the JSON the model produced.
 
@@ -103,7 +103,7 @@ def _call_ollama(prompt: str) -> dict:
     raise RuntimeError(f"Ollama call failed after 2 attempts -> {last_error}")
 
 
-# ---------- 4. Post-processing: replace the placeholder with a real link ----------
+# ---------- Post-processing: replace the placeholder with a real link ----------
 def inject_tracking_link(body: str, token: str) -> str:
     """Replaces any variant of {{TRACKING_URL}} with the real lab tracking URL."""
     tracking_url = f"{config.BASE_URL}/t/{token}"
@@ -118,7 +118,7 @@ def clean_subject(subject: str) -> str:
     return _PLACEHOLDER_RE.sub("", subject).strip(" -–—")
 
 
-# ---------- 5. Main function ----------
+# ---------- Main function ----------
 def generate_email(profile: TargetProfile) -> dict:
     """Generates a complete email ready to send for a given profile."""
     prompt = build_prompt(profile)

@@ -110,7 +110,7 @@ def get_summary() -> dict:
     """Returns campaign totals: how many targets and how many unique opens/clicks.
 
     COUNT(DISTINCT token) counts each person at most once, so repeated pixel
-    loads or page refreshes can never inflate the numbers (the stage C lesson).
+    loads or page refreshes can never inflate the numbers.
     Open/click rates are computed in Python so we never divide by zero.
     """
     row = _query(
