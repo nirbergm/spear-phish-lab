@@ -46,6 +46,14 @@ PLACEHOLDER = "{{TRACKING_URL}}"
 # single or double braces, with or without spaces. e.g. {TRACKING_URL}, {{ TRACKING_URL }}
 _PLACEHOLDER_RE = re.compile(r"\{{1,2}\s*TRACKING_URL\s*\}{1,2}")
 
+# The name the simulated emails are signed with. Giving the model a concrete
+# sender stops it from signing off with a template placeholder like "[Your Name]".
+SENDER_NAME = "Daniel Roth"
+
+# Catches square-bracket placeholders a small model may still leave behind,
+# e.g. [Your Name], [Your Position], [Company Name].
+_BRACKET_RE = re.compile(r"\[[^\[\]\n]{1,60}\]")
+
 # JSON schema that FORCES the structure of the model's output (Ollama "structured outputs").
 # Unlike format:"json" (valid JSON but any shape), this constrains the exact keys.
 # This is what makes even a small 1B model return {subject, body} reliably.
@@ -77,6 +85,8 @@ def build_prompt(profile: TargetProfile) -> str:
         f"- Company: {profile.company}\n"
         f"- Pretext/topic: {profile.pretext}\n\n"
         f"Write a convincing, professional email addressed personally to this target.\n"
+        f"Sign the email as {SENDER_NAME}. Use concrete wording only — never leave a "
+        f"square-bracket placeholder such as [Your Name], [Your Title] or [Company].\n"
         f"Return two fields:\n"
         f"- subject: a single short subject line (max ~12 words), with NO link.\n"
         f"- body: the full email text. Include exactly one link, and for its URL use "
@@ -125,6 +135,20 @@ def clean_subject(subject: str) -> str:
     return _PLACEHOLDER_RE.sub("", subject).strip(" -–—")
 
 
+def fill_placeholders(text: str) -> str:
+    """Neutralizes square-bracket placeholders the model may leave behind.
+
+    A real spear-phishing email never ships with a template placeholder. Any
+    placeholder that mentions a name becomes the sender's name; the rest are
+    removed, and any double space left behind is collapsed.
+    """
+    def _replace(match: "re.Match") -> str:
+        return SENDER_NAME if "name" in match.group(0).lower() else ""
+
+    cleaned = _BRACKET_RE.sub(_replace, text)
+    return re.sub(r"[ \t]{2,}", " ", cleaned)
+
+
 # ---------- Main function ----------
 def generate_email(profile: TargetProfile) -> dict:
     """Generates a complete email ready to send for a given profile."""
@@ -132,8 +156,8 @@ def generate_email(profile: TargetProfile) -> dict:
     data = _call_ollama(prompt)
 
     token = uuid.uuid4().hex[:12]  # unique id to track this specific target
-    subject = clean_subject(data.get("subject", "(no subject)"))
-    body = inject_tracking_link(data.get("body", ""), token)
+    subject = fill_placeholders(clean_subject(data.get("subject", "(no subject)")))
+    body = fill_placeholders(inject_tracking_link(data.get("body", ""), token))
 
     return {
         "token": token,
