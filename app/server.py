@@ -6,6 +6,7 @@ Endpoints the phishing email points to:
   GET /t/{token}      -> shows a fake landing page and logs a 'click' event
 """
 import base64
+import re
 
 from fastapi import FastAPI, Request, Form
 from fastapi.responses import Response, HTMLResponse, RedirectResponse
@@ -25,6 +26,20 @@ jinja_env = Environment(
     loader=FileSystemLoader("templates"),
     autoescape=select_autoescape(["html"]),
 )
+
+# Tokens are 12 lowercase hex characters (see ai_engine.generate_email).
+_TOKEN_RE = re.compile(r"[0-9a-f]+")
+
+
+def _clean_token(raw: str) -> str:
+    """Keeps only the leading hex part of a token.
+
+    A mail client may fold a trailing character from the email text into the
+    clicked link (e.g. '/t/<token>.'). Stripping it here means the event is
+    still logged against the correct target.
+    """
+    match = _TOKEN_RE.match(raw.lower())
+    return match.group(0) if match else raw
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -79,7 +94,7 @@ _PIXEL_GIF = base64.b64decode(
 def tracking_pixel(token: str, request: Request) -> Response:
     """Logs that the email was opened, then returns the invisible pixel."""
     db.log_event(
-        token,
+        _clean_token(token),
         "open",
         ip=request.client.host,
         user_agent=request.headers.get("user-agent"),
@@ -91,7 +106,7 @@ def tracking_pixel(token: str, request: Request) -> Response:
 def landing(token: str, request: Request) -> str:
     """Logs that the link was clicked, then shows a fake landing page."""
     db.log_event(
-        token,
+        _clean_token(token),
         "click",
         ip=request.client.host,
         user_agent=request.headers.get("user-agent"),
