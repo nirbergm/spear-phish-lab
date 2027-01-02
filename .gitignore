@@ -12,6 +12,11 @@ docs/project-report.docx
 # Microsoft Word temporary lock files
 ~$*
 
+# Submission PDFs with personal details (name / ID) — send to the lecturer by email, not committed
+docs/AI use declaration.pdf
+docs/work originality.pdf
+docs/project-report.pdf
+
 # Local-only test suite (used during development, not part of the submission)
 /tests/
 /conftest.py

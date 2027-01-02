@@ -32,7 +32,8 @@ defended against.
 5. When the email is **opened**, a 1×1 tracking pixel loads from our server → an `open`
    event is logged. When the **link is clicked**, a fake landing page is shown → a
    `click` event is logged. Both carry the token, IP, and user-agent.
-6. The dashboard shows live per-target statistics and auto-refreshes every 5 seconds.
+6. The dashboard shows live per-target statistics, updating on its own by polling the
+   server in the background (no full-page reload).
 
 ---
 
@@ -64,7 +65,8 @@ spear-phish-lab/
 │   └── dashboard.html  # Jinja2 dashboard (Bootstrap)
 ├── data/               # SQLite database file lives here (git-ignored)
 ├── docs/
-│   └── learning-log.md # Living design/learning notes
+│   ├── project-report.md       # Project documentation
+│   └── submission-checklist.md # Submission checklist
 ├── requirements.txt
 └── .env.example        # Copy to .env
 ```
@@ -142,8 +144,8 @@ Then open:
 3. The email is generated and delivered to Mailpit. Open the **Mailpit inbox** and view it.
 4. **Opening** the email loads the tracking pixel → the dashboard records an `open`.
    **Clicking** the link opens the fake landing page → it records a `click`.
-5. The dashboard **auto-refreshes every 5 seconds**, showing totals, open/click rates,
-   and per-target status with timestamps.
+5. The dashboard **updates on its own in the background**, showing totals, open/click
+   rates, and per-target status with timestamps.
 
 ### Command-line helpers (optional)
 
