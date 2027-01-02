@@ -171,15 +171,4 @@ the classic **tracking pixel**. The in-email link (`/t/<token>`) works the same 
 clicks. This is exactly why real mail clients **block remote images by default**, which
 is itself a defense worth understanding.
 
----
 
-## Project status
-
-- ✅ Environment & local LLM engine
-- ✅ AI email generation (structured output, English)
-- ✅ Tracking server + SQLite (pixel open / landing click)
-- ✅ Management dashboard (live stats, run campaigns)
-- ⏳ Submission & live demo
-
-See [`docs/learning-log.md`](docs/learning-log.md) for the full design rationale and
-debugging notes.
