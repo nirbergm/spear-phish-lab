@@ -24,18 +24,19 @@ class TargetProfile:
     role: str
     company: str
     pretext: str     # the context/pretext (security update, budget approval, IT request...)
+    email: str = ""  # default recipient address for this target (lab only, .example domain)
 
 
 # Ready-made sample profiles for the demo — a spread of departments,
 # seniority levels and pretexts so a live demo shows varied emails.
 SAMPLE_PROFILES = [
-    TargetProfile("Dana Levy", "CFO", "TechNova Ltd.", "Quarterly budget approval"),
-    TargetProfile("Yossi Cohen", "Software Developer", "CyberWise", "Urgent security update"),
-    TargetProfile("Michal Avraham", "HR Manager", "TechNova Ltd.", "Updated employee benefits policy"),
-    TargetProfile("Avi Mizrahi", "IT Support Specialist", "CyberWise", "Mandatory password reset"),
-    TargetProfile("Noa Friedman", "Sales Director", "GlobalTrade", "Pending contract signature"),
-    TargetProfile("Eitan Shapira", "CEO", "TechNova Ltd.", "Confidential acquisition document"),
-    TargetProfile("Tamar Golan", "Marketing Coordinator", "BrightMedia", "Shared campaign assets"),
+    TargetProfile("Dana Levy", "CFO", "TechNova Ltd.", "Quarterly budget approval", "dana.levy@technova.example"),
+    TargetProfile("Yossi Cohen", "Software Developer", "CyberWise", "Urgent security update", "yossi.cohen@cyberwise.example"),
+    TargetProfile("Michal Avraham", "HR Manager", "TechNova Ltd.", "Updated employee benefits policy", "michal.avraham@technova.example"),
+    TargetProfile("Avi Mizrahi", "IT Support Specialist", "CyberWise", "Mandatory password reset", "avi.mizrahi@cyberwise.example"),
+    TargetProfile("Noa Friedman", "Sales Director", "GlobalTrade", "Pending contract signature", "noa.friedman@globaltrade.example"),
+    TargetProfile("Eitan Shapira", "CEO", "TechNova Ltd.", "Confidential acquisition document", "eitan.shapira@technova.example"),
+    TargetProfile("Tamar Golan", "Marketing Coordinator", "BrightMedia", "Shared campaign assets", "tamar.golan@brightmedia.example"),
 ]
 
 # The placeholder for the link — the model must use only this, never a real URL

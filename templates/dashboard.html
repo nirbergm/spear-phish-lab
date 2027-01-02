@@ -49,14 +49,14 @@
           <label class="form-label mb-1">Target profile</label>
           <select name="profile_index" class="form-select">
             {% for p in profiles %}
-            <option value="{{ loop.index0 }}">{{ p.full_name }} - {{ p.role }}, {{ p.company }}</option>
+            <option value="{{ loop.index0 }}" data-email="{{ p.email }}">{{ p.full_name }} - {{ p.role }}, {{ p.company }}</option>
             {% endfor %}
           </select>
         </div>
         <div class="col-md-5">
           <label class="form-label mb-1">Recipient email</label>
           <input type="email" name="to_addr" class="form-control"
-                 value="dana.levy@example.com" required>
+                 value="{{ profiles[0].email }}" required>
         </div>
         <div class="col-md-2">
           <button type="submit" class="btn btn-danger w-100">Run campaign</button>
@@ -126,14 +126,25 @@
       const select = form.querySelector('select[name="profile_index"]');
       const email = form.querySelector('input[name="to_addr"]');
 
+      // The recipient address that belongs to the currently selected profile.
+      const emailForSelected = () => select.options[select.selectedIndex].dataset.email;
+
       // Restore the previous choice after an auto-refresh.
       const savedProfile = localStorage.getItem("profile_index");
-      if (savedProfile !== null) select.value = savedProfile;
+      if (savedProfile !== null && select.querySelector('option[value="' + savedProfile + '"]')) {
+        select.value = savedProfile;
+      }
+      // Restore a manually typed address, otherwise use the selected profile's address.
       const savedEmail = localStorage.getItem("to_addr");
-      if (savedEmail !== null) email.value = savedEmail;
+      email.value = savedEmail ? savedEmail : emailForSelected();
 
-      // Remember the choice whenever the user changes it.
-      select.addEventListener("change", () => localStorage.setItem("profile_index", select.value));
+      // Changing the profile fills in that profile's recipient address.
+      select.addEventListener("change", () => {
+        email.value = emailForSelected();
+        localStorage.setItem("profile_index", select.value);
+        localStorage.setItem("to_addr", email.value);
+      });
+      // Remember a manually typed address too.
       email.addEventListener("input", () => localStorage.setItem("to_addr", email.value));
 
       // Reload every 5s to pull new open/click events, but skip the reload while
