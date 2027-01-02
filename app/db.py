@@ -77,6 +77,15 @@ def init_db() -> None:
     )
 
 
+def clear_all() -> None:
+    """Removes every target and event, leaving the empty tables in place.
+
+    Used to start a demo from a clean dashboard (see app/reset_db.py).
+    """
+    _execute("DELETE FROM events")
+    _execute("DELETE FROM targets")
+
+
 def add_target(token: str, full_name: str, role: str, company: str,
                email: str, subject: str) -> None:
     """Records who a generated email was created for.
